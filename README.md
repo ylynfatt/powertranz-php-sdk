@@ -16,14 +16,13 @@ The flows here haven't had equal testing.
 | --- | --- |
 | 3-D Secure 2.x: `spi/sale` with `threeDSecure`, the `MerchantResponseUrl` callback, then `spi/payment` | Run end to end against the PowerTranz sandbox with a test card |
 | Sale and authorize without 3DS | Unit-tested only |
-| Capture, refund, void | Unit-tested only |
+| Capture, void and refund | Run against the PowerTranz sandbox: a full capture of one HPP authorization, a void of another, and a partial refund of the capture |
 | Tokenisation via `riskManagement()` | Unit-tested only. No token has been issued by a real gateway and replayed as a `Source.Token` |
-| Hosted Payment Pages: `hostedPage->sale()` with 3DS on and off, the callback, then `spi/payment` | Run end to end against the PowerTranz sandbox with a test card |
-| Hosted Payment Pages: `hostedPage->authorize()` | Unit-tested only |
+| Hosted Payment Pages: `hostedPage->sale()` and `authorize()`, with 3DS on and off, the callback, then `spi/payment` | Run end to end against the PowerTranz sandbox with a test card |
 
 The request and response shapes come from the PowerTranz API 1.3 reference and the official Postman collection, and were checked against both. Unit tests cover those shapes. They don't cover how the gateway actually behaves.
 
-Three bugs in the 3DS code only showed up once it ran against a sandbox account: a dropped `IsoResponseCode` on the challenge object, a callback that arrives form-encoded rather than as JSON, and unknown response codes getting coerced to `05`. The reference docs and the unit tests missed all three. The first sandbox run of HPP found a fourth: the callback for a hosted page without 3DS carries `HP0`, which `canCompletePayment()` didn't accept, so a merchant following this README would never complete the payment. Run the unverified flows against your own sandbox before using them in production.
+Three bugs in the 3DS code only showed up once it ran against a sandbox account: a dropped `IsoResponseCode` on the challenge object, a callback that arrives form-encoded rather than as JSON, and unknown response codes getting coerced to `05`. The reference docs and the unit tests missed all three. The first sandbox run of HPP found a fourth: the callback for a hosted page without 3DS carries `HP0`, which `canCompletePayment()` didn't accept, so a merchant following this README would never complete the payment. Running capture, void and refund found a fifth: the `TransactionType` enum had void and refund swapped. Run the unverified flows against your own sandbox before using them in production.
 
 ## Requirements
 
@@ -277,7 +276,7 @@ error_log("gateway returned {$payment->isoResponseCodeValue}");
 
 HPP keeps card entry off your servers, reducing your PCI DSS scope. There is no separate HPP endpoint — it is an ordinary `spi/sale` or `spi/auth` carrying hosted-page parameters and **no card source**. The cardholder types their card into the gateway's iframe.
 
-> **Sale is sandbox-verified; authorize is not.** `hostedPage->sale()` has been run end to end against the sandbox with 3DS on and off. `hostedPage->authorize()` has unit tests only. See [Verification status](#verification-status).
+> **Sandbox-verified.** `hostedPage->sale()` and `hostedPage->authorize()` have both been run end to end against the sandbox, with 3DS on and off. See [Verification status](#verification-status).
 
 ```php
 use PowerTranz\Model\Request\Parts\HostedPage;
