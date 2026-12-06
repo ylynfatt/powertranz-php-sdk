@@ -7,9 +7,10 @@ namespace PowerTranz\Model\Response;
 use PowerTranz\Enum\IsoResponseCode;
 
 /**
- * Returned when the gateway responds with IsoResponseCode 'SP4' (or 'HP0' for a
- * Hosted Payment Page), meaning SPI preprocessing is complete and a redirect is
- * pending.
+ * Returned when the gateway responds with IsoResponseCode 'SP4', meaning SPI
+ * preprocessing is complete and a redirect is pending. A Hosted Payment Page
+ * request gets SP4 too. 'HP0' is also treated as a pending redirect, but in the
+ * sandbox it only arrives later, in the hosted-page callback.
  *
  * Note that this is *not* signalled by '3D0'. That code means 3DS
  * authentication has finished, and it arrives later — POSTed by PowerTranz to
@@ -41,8 +42,8 @@ final class ThreeDSecureChallenge
         public readonly string $responseMessage,
 
         /**
-         * The code that produced this challenge — SP4 for a standard SPI
-         * transaction, HP0 when a Hosted Payment Page is involved.
+         * The code that produced this challenge. SP4 in practice, for card
+         * and hosted-page transactions alike.
          *
          * Retained so callers can tell the two apart and log the gateway's own
          * answer rather than inferring it from the object's type.

@@ -71,7 +71,7 @@ class SpiResponse
     public bool $approved;
 
     /**
-     * True when the gateway returned RedirectData (IsoResponseCode SP4 or HP0)
+     * True when the gateway returned RedirectData (IsoResponseCode SP4)
      * that must be rendered in an iframe before the flow can continue.
      */
     public bool $requiresRedirect;

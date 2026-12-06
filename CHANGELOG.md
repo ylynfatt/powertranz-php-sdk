@@ -7,6 +7,31 @@ While this package is below 1.0.0, breaking changes go in minor bumps.
 Composer reads `^0.1.0` as `>=0.1.0 <0.2.0`, so you pick up a new minor
 deliberately rather than on a `composer update`.
 
+## [Unreleased]
+
+### Fixed
+
+- `ThreeDSecureResult::canCompletePayment()` now returns true for a Hosted
+  Payment Page sent with 3DS off. That callback carries `HP0` and no
+  authentication status, so the method used to return false, and code that
+  checked it never completed the payment. Found by the first sandbox run of
+  the HPP flow, where `spi/payment` approved the transaction once called.
+
+### Added
+
+- `ThreeDSecureResult::isHostedPageComplete()`, true for an `HP0` callback.
+
+### Documentation
+
+- The docs said a hosted-page request is answered with `HP0`. In the sandbox
+  it is answered with `SP4`, like a card transaction, and `HP0` arrives
+  later, in the callback, when 3DS is off. The README, the response-code
+  table and the doc comments now say so.
+- HPP sale is now listed as sandbox-verified, with 3DS on and off. HPP
+  authorize is still unit-tested only.
+- The README warns that with a hosted page, the callback page loads inside
+  the gateway's frames and can't reliably navigate the checkout page.
+
 ## [0.2.1] - 2026-11-08
 
 Documentation only. No code changed, so there's nothing to do when upgrading

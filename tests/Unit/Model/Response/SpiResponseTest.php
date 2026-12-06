@@ -172,9 +172,8 @@ final class SpiResponseTest extends TestCase
     }
 
     /**
-     * The challenge must retain the code that produced it, so callers can tell
-     * an SPI redirect (SP4) from a hosted-page one (HP0) and log what the
-     * gateway actually said.
+     * The challenge must retain the code that produced it, so callers can log
+     * what the gateway actually said.
      */
     public function testChallengeRetainsIsoResponseCode(): void
     {
@@ -186,6 +185,10 @@ final class SpiResponseTest extends TestCase
         self::assertSame('SP4', $challenge->isoResponseCode->value);
     }
 
+    /**
+     * HP0 is treated as a pending redirect. The sandbox sends it only in the
+     * hosted-page callback, but a challenge built from it still keeps the code.
+     */
     public function testChallengeRetainsHostedPageCode(): void
     {
         $challenge = ThreeDSecureChallenge::fromArray([

@@ -48,7 +48,14 @@ enum IsoResponseCode: string
     /** SPI preprocessing complete. Returned with RedirectData + SpiToken. */
     case SPI_PREPROCESSING_COMPLETE = 'SP4';
 
-    /** Hosted Payment Page preprocessing complete. */
+    /**
+     * Hosted Payment Page preprocessing complete.
+     *
+     * Seen in the sandbox only in the callback to MerchantResponseUrl, for a
+     * hosted page sent with 3DS off: the cardholder has submitted the page and
+     * the payment can be completed. The response to the hosted-page request
+     * itself carries SP4, with or without 3DS.
+     */
     case HPP_PREPROCESSING_COMPLETE = 'HP0';
 
     /** 3DS authentication completed without errors. Posted to MerchantResponseUrl. */

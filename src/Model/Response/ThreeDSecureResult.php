@@ -9,6 +9,9 @@ use PowerTranz\Enum\IsoResponseCode;
 /**
  * The 3DS authentication result POSTed by PowerTranz to your MerchantResponseUrl.
  *
+ * A Hosted Payment Page posts here too, in the same shape. With 3DS off it
+ * carries HP0 and no authentication detail; see {@see isHostedPageComplete()}.
+ *
  * ## The wire format is not what the docs' example suggests
  *
  * The integration guide shows this result as a JSON document, which reads as
@@ -158,7 +161,25 @@ final class ThreeDSecureResult
     }
 
     /**
+     * True when a Hosted Payment Page sent with 3DS off has been submitted (HP0).
+     *
+     * With 3DS on, a hosted page reports 3D0 and the authentication result like
+     * any other 3DS callback. With 3DS off there is no authentication, so the
+     * callback carries HP0 ("HPP preprocessing complete") and no ThreeDSecure
+     * block. The payment can then be completed. This is the behaviour observed
+     * in the sandbox.
+     */
+    public function isHostedPageComplete(): bool
+    {
+        return $this->isoResponseCode === IsoResponseCode::HPP_PREPROCESSING_COMPLETE;
+    }
+
+    /**
      * True when it is worth calling /spi/payment.
+     *
+     * That is when the cardholder was authenticated ('Y' or 'A'), when the card
+     * does not support 3DS2 (3D1), or when a hosted page without 3DS was
+     * submitted (HP0).
      *
      * The gateway declines a completion by default if authentication failed, so
      * this is a courtesy check rather than a guarantee.
@@ -166,7 +187,7 @@ final class ThreeDSecureResult
     public function canCompletePayment(): bool
     {
         return $this->spiToken !== ''
-            && ($this->isAuthenticated() || $this->isThreeDsUnsupported());
+            && ($this->isAuthenticated() || $this->isThreeDsUnsupported() || $this->isHostedPageComplete());
     }
 
     /**

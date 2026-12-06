@@ -18,11 +18,12 @@ The flows here haven't had equal testing.
 | Sale and authorize without 3DS | Unit-tested only |
 | Capture, refund, void | Unit-tested only |
 | Tokenisation via `riskManagement()` | Unit-tested only. No token has been issued by a real gateway and replayed as a `Source.Token` |
-| Hosted Payment Pages | Unit-tested only. No HPP transaction has been run end to end |
+| Hosted Payment Pages: `hostedPage->sale()` with 3DS on and off, the callback, then `spi/payment` | Run end to end against the PowerTranz sandbox with a test card |
+| Hosted Payment Pages: `hostedPage->authorize()` | Unit-tested only |
 
 The request and response shapes come from the PowerTranz API 1.3 reference and the official Postman collection, and were checked against both. Unit tests cover those shapes. They don't cover how the gateway actually behaves.
 
-Three bugs in the 3DS code only showed up once it ran against a sandbox account: a dropped `IsoResponseCode` on the challenge object, a callback that arrives form-encoded rather than as JSON, and unknown response codes getting coerced to `05`. The reference docs and the unit tests missed all three. Run the unverified flows against your own sandbox before using them in production.
+Three bugs in the 3DS code only showed up once it ran against a sandbox account: a dropped `IsoResponseCode` on the challenge object, a callback that arrives form-encoded rather than as JSON, and unknown response codes getting coerced to `05`. The reference docs and the unit tests missed all three. The first sandbox run of HPP found a fourth: the callback for a hosted page without 3DS carries `HP0`, which `canCompletePayment()` didn't accept, so a merchant following this README would never complete the payment. Run the unverified flows against your own sandbox before using them in production.
 
 ## Requirements
 
@@ -238,7 +239,7 @@ The result posted to your callback is the **authentication** outcome, not a fina
 
 > **The callback body is not JSON.** The integration guide shows the result as a JSON document, but it arrives `application/x-www-form-urlencoded` with three fields — `Response`, `TransactionIdentifier` and `SpiToken` — and the whole authentication document is nested inside `Response` as a JSON *string*. Reading `$_POST['IsoResponseCode']` finds nothing. `fromCallback()` unwraps it; it also accepts a JSON body or an already-decoded `Response`.
 
-`ThreeDSecureResult` exposes `spiToken`, `isoResponseCode`, `responseMessage`, `authenticationStatus`, `eci`, `cavv`, `protocolVersion`, `dsTransId`, `panToken`, `cardBrand`, `cardholderInfo`, plus `getRaw()` for anything unmodelled. The helpers are `isAuthenticated()` (`Y` or `A`), `isThreeDsUnsupported()` (`3D1`), and `canCompletePayment()`.
+`ThreeDSecureResult` exposes `spiToken`, `isoResponseCode`, `responseMessage`, `authenticationStatus`, `eci`, `cavv`, `protocolVersion`, `dsTransId`, `panToken`, `cardBrand`, `cardholderInfo`, plus `getRaw()` for anything unmodelled. The helpers are `isAuthenticated()` (`Y` or `A`), `isThreeDsUnsupported()` (`3D1`), `isHostedPageComplete()` (`HP0`, a hosted page without 3DS), and `canCompletePayment()`, which is true for any of the three when a `SpiToken` is present.
 
 If `cardholderInfo` is present, the issuer wants that message shown to the cardholder.
 
@@ -249,7 +250,7 @@ If `cardholderInfo` is present, the issuer wants that message shown to the cardh
 | Code | Meaning | Where you see it |
 |---|---|---|
 | `SP4` | SPI preprocessing complete | Step 1 — a redirect is pending |
-| `HP0` | HPP preprocessing complete | Step 1, hosted page |
+| `HP0` | HPP preprocessing complete | POSTed to your `merchantResponseUrl` for a hosted page with 3DS off |
 | `3D0` | 3DS complete | POSTed to your `merchantResponseUrl` |
 | `3D1` | 3DS not supported by the card | Same; proceed as standard e-commerce |
 | `00` | Issuer approved | Step 2, after payment completion |
@@ -276,7 +277,7 @@ error_log("gateway returned {$payment->isoResponseCodeValue}");
 
 HPP keeps card entry off your servers, reducing your PCI DSS scope. There is no separate HPP endpoint — it is an ordinary `spi/sale` or `spi/auth` carrying hosted-page parameters and **no card source**. The cardholder types their card into the gateway's iframe.
 
-> **Not verified against a live gateway.** The request shape matches the API reference and has unit tests, but no HPP transaction has been run end to end. See [Verification status](#verification-status).
+> **Sale is sandbox-verified; authorize is not.** `hostedPage->sale()` has been run end to end against the sandbox with 3DS on and off. `hostedPage->authorize()` has unit tests only. See [Verification status](#verification-status).
 
 ```php
 use PowerTranz\Model\Request\Parts\HostedPage;
@@ -295,7 +296,9 @@ if ($result instanceof ThreeDSecureChallenge) {
 }
 ```
 
-From there the flow is identical to 3DS: the cardholder pays in the iframe, PowerTranz posts to your `merchantResponseUrl`, and you complete with `payment()`.
+The gateway answers with `SP4`, as for a card transaction. From there the flow is the same as 3DS: the cardholder pays in the iframe, PowerTranz posts to your `merchantResponseUrl`, and you complete with `payment()` when `canCompletePayment()` is true. The callback carries `3D0` and the authentication result when 3DS is on, and `HP0` with no authentication detail when it is off.
+
+> **The callback may be nested inside the gateway's frames.** With a hosted page, your `merchantResponseUrl` page loads inside a frame within the gateway's page, not directly inside your iframe. A script there that sets `window.parent.location` navigates the gateway's frame or is silently blocked, so the cardholder is left on your callback page. Have the checkout page check your server for the result and navigate itself, and give the callback page a link with `target="_top"` as a fallback.
 
 > Page sets created in the Merchant Portal **must** carry a `PTZ/` prefix. Without it the page silently fails to load and the transaction fails with no clear reason. `HostedPage::fromPortal()` adds it for you; use the constructor directly only if your page set genuinely has no prefix.
 
