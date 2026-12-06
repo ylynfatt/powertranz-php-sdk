@@ -7,6 +7,17 @@ While this package is below 1.0.0, breaking changes go in minor bumps.
 Composer reads `^0.1.0` as `>=0.1.0 <0.2.0`, so you pick up a new minor
 deliberately rather than on a `composer update`.
 
+## [Unreleased]
+
+### Documentation
+
+- The verification status now lists HPP `authorize()` as sandbox-verified,
+  with 3DS on and off, and capture and void as run against the sandbox.
+  Refund is still unit-tested only.
+- A known issue: a void response carries `TransactionType` 4, which the
+  SDK reads as `REFUND`. The void itself works. The enum is unchanged until
+  a sandbox refund confirms what refund comes back as.
+
 ## [0.2.2] - 2026-12-06
 
 A bug fix for Hosted Payment Pages sent without 3-D Secure, plus one new
