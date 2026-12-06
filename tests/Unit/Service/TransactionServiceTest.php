@@ -7,6 +7,7 @@ namespace PowerTranz\Tests\Unit\Service;
 use Brick\Money\Money;
 use PHPUnit\Framework\TestCase;
 use PowerTranz\Config\Configuration;
+use PowerTranz\Enum\TransactionType;
 use PowerTranz\Model\Request\CaptureRequest;
 use PowerTranz\Model\Request\RefundRequest;
 use PowerTranz\Model\Request\VoidRequest;
@@ -51,6 +52,7 @@ final class TransactionServiceTest extends TestCase
 
         self::assertInstanceOf(RefundResponse::class, $result);
         self::assertTrue($result->approved);
+        self::assertSame(TransactionType::REFUND, $result->transactionType);
     }
 
     public function testVoidReturnsApprovedResponse(): void
@@ -61,6 +63,7 @@ final class TransactionServiceTest extends TestCase
 
         self::assertInstanceOf(VoidResponse::class, $result);
         self::assertTrue($result->approved);
+        self::assertSame(TransactionType::VOID, $result->transactionType);
     }
 
     public function testCaptureRequestSentToCorrectEndpoint(): void

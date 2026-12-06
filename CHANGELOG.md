@@ -9,14 +9,26 @@ deliberately rather than on a `composer update`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `TransactionType` had void and refund swapped. The gateway sends 4 for a
+  void and 5 for a refund; the enum had `REFUND = 4` and `VOID = 5`, so
+  `VoidResponse::$transactionType` read `REFUND` and
+  `RefundResponse::$transactionType` read `VOID`. The requests themselves
+  were never affected: voids and refunds went through as asked.
+
+  If your code compares `$response->transactionType` with
+  `TransactionType::VOID` or `TransactionType::REFUND`, those comparisons
+  now give the right answer, which is the opposite of what they gave before.
+  Stored numbers (`->value`) are unaffected, since they are what the
+  gateway sent. Stored names or labels (`->name`, `label()`) for voids and
+  refunds made with 0.2.2 or earlier are the wrong way round.
+
 ### Documentation
 
 - The verification status now lists HPP `authorize()` as sandbox-verified,
-  with 3DS on and off, and capture and void as run against the sandbox.
-  Refund is still unit-tested only.
-- A known issue: a void response carries `TransactionType` 4, which the
-  SDK reads as `REFUND`. The void itself works. The enum is unchanged until
-  a sandbox refund confirms what refund comes back as.
+  with 3DS on and off, and capture, void and refund as run against the
+  sandbox.
 
 ## [0.2.2] - 2026-12-06
 

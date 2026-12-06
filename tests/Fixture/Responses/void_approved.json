@@ -5,6 +5,6 @@
     "ResponseCode": "A0000",
     "ResponseMessage": "Approved",
     "RRN": "REF008",
-    "TransactionType": 5,
+    "TransactionType": 4,
     "Approved": true
 }
