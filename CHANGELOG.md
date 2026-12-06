@@ -7,7 +7,16 @@ While this package is below 1.0.0, breaking changes go in minor bumps.
 Composer reads `^0.1.0` as `>=0.1.0 <0.2.0`, so you pick up a new minor
 deliberately rather than on a `composer update`.
 
-## [Unreleased]
+## [0.2.2] - 2026-12-06
+
+A bug fix for Hosted Payment Pages sent without 3-D Secure, plus one new
+method. No breaking changes and no change to install constraints, so
+upgrading from 0.2.1 needs nothing.
+
+If you take hosted-page payments with 3DS off and check
+`canCompletePayment()` before calling `payment()`, those payments were never
+being completed. Upgrade, and check for orders left unpaid after the
+cardholder submitted the hosted page.
 
 ### Fixed
 
@@ -139,6 +148,7 @@ Pages and recurring billing.
 
 Releases before 0.2.0 are summarised from git history.
 
+[0.2.2]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.1.0...v0.1.1
