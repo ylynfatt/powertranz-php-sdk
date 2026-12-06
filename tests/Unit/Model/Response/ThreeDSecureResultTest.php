@@ -137,6 +137,77 @@ final class ThreeDSecureResultTest extends TestCase
         self::assertFalse($result->isAuthenticated());
     }
 
+    /**
+     * A hosted page sent with 3DS off posts HP0 to the MerchantResponseUrl,
+     * with no RiskManagement block at all. This shape was recorded from a
+     * sandbox transaction, and /spi/payment approved it.
+     *
+     * @return array<string, string>
+     */
+    private function hostedPageWithout3dsPost(): array
+    {
+        return [
+            'Response' => json_encode([
+                'TransactionType'       => 2,
+                'Approved'              => false,
+                'TransactionIdentifier' => '7734878a-f755-4c49-97cf-c55a52a0e8c3',
+                'TotalAmount'           => 19.99,
+                'CurrencyCode'          => '388',
+                'IsoResponseCode'       => 'HP0',
+                'ResponseMessage'       => 'HPP preprocessing complete',
+                'OrderIdentifier'       => 'demo-hpp-de7af602',
+                'SpiToken'              => 'spi-token-hpp',
+                'BillingAddress'        => [
+                    'EmailAddress' => 'john.doe@example.com',
+                    'PhoneNumber'  => '18685551234',
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'TransactionIdentifier' => '7734878a-f755-4c49-97cf-c55a52a0e8c3',
+            'SpiToken'              => 'spi-token-hpp',
+        ];
+    }
+
+    /**
+     * Without this, a merchant following the documented check never completes a
+     * hosted-page payment with 3DS off: there is no authentication status, so
+     * the 3DS conditions are all false.
+     */
+    public function testHostedPageWithoutThreeDsCanComplete(): void
+    {
+        $result = ThreeDSecureResult::fromCallback($this->hostedPageWithout3dsPost());
+
+        self::assertSame(IsoResponseCode::HPP_PREPROCESSING_COMPLETE, $result->isoResponseCode);
+        self::assertTrue($result->isHostedPageComplete());
+        self::assertTrue($result->canCompletePayment());
+        self::assertFalse($result->isAuthenticated());
+        self::assertNull($result->authenticationStatus);
+        self::assertSame('spi-token-hpp', $result->spiToken);
+    }
+
+    public function testHostedPageWithoutSpiTokenCannotComplete(): void
+    {
+        $post = $this->hostedPageWithout3dsPost();
+        unset($post['SpiToken']);
+        $document = json_decode($post['Response'], true, 512, JSON_THROW_ON_ERROR);
+        unset($document['SpiToken']);
+        $post['Response'] = json_encode($document, JSON_THROW_ON_ERROR);
+
+        $result = ThreeDSecureResult::fromCallback($post);
+
+        self::assertTrue($result->isHostedPageComplete());
+        self::assertFalse($result->canCompletePayment());
+    }
+
+    /**
+     * A 3DS callback is not mistaken for a hosted page one.
+     */
+    public function testThreeDsCallbackIsNotHostedPageComplete(): void
+    {
+        $result = ThreeDSecureResult::fromCallback($this->formPost());
+
+        self::assertFalse($result->isHostedPageComplete());
+    }
+
     public function testMissingSpiTokenBlocksCompletion(): void
     {
         $result = ThreeDSecureResult::fromCallback([

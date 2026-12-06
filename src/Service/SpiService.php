@@ -21,7 +21,7 @@ use PowerTranz\Model\Response\ThreeDSecureChallenge;
  * Methods that initiate a charge return a union type:
  *   - The concrete response (e.g. SaleResponse) on approval/decline
  *   - A {@see ThreeDSecureChallenge} when the gateway returns RedirectData to
- *     render — IsoResponseCode SP4, or HP0 for a hosted payment page
+ *     render — IsoResponseCode SP4, for card and hosted-page requests alike
  *
  * The union return type forces calling code to handle both branches at compile time
  * (with PHPStan/Psalm), eliminating silent 3DS bypass bugs.

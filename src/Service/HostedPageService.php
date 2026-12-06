@@ -37,8 +37,12 @@ use PowerTranz\Model\Response\ThreeDSecureChallenge;
  *   1. Call {@see sale()} or {@see authorize()}.
  *   2. Render the returned {@see ThreeDSecureChallenge::iframe()} in your page.
  *   3. The cardholder enters their card and completes any 3DS challenge.
- *   4. PowerTranz POSTs the result to your MerchantResponseUrl.
- *   5. Complete the payment with {@see SpiService::payment()} and the SpiToken.
+ *   4. PowerTranz POSTs the result to your MerchantResponseUrl: 3D0 with the
+ *      authentication result when 3DS is on, HP0 when it is off. Parse it with
+ *      {@see \PowerTranz\Model\Response\ThreeDSecureResult::fromCallback()}.
+ *   5. If {@see \PowerTranz\Model\Response\ThreeDSecureResult::canCompletePayment()}
+ *      is true, complete the payment with {@see SpiService::payment()} and the
+ *      SpiToken.
  *
  * @see https://developer.powertranz.com/docs/spi-3ds-hpp-1
  */
