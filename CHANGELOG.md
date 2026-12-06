@@ -7,7 +7,14 @@ While this package is below 1.0.0, breaking changes go in minor bumps.
 Composer reads `^0.1.0` as `>=0.1.0 <0.2.0`, so you pick up a new minor
 deliberately rather than on a `composer update`.
 
-## [Unreleased]
+## [0.2.3] - 2026-12-06
+
+Fixes the `TransactionType` numbering for void and refund. No change to
+install constraints and no change to any request the SDK sends.
+
+Released as a patch because the old values were wrong and everyone on
+`^0.2` should get the fix. Check the note below if your code compares
+`transactionType` with `VOID` or `REFUND`, or stored its name.
 
 ### Fixed
 
@@ -171,6 +178,7 @@ Pages and recurring billing.
 
 Releases before 0.2.0 are summarised from git history.
 
+[0.2.3]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ylynfatt/powertranz-php-sdk/compare/v0.1.1...v0.2.0
